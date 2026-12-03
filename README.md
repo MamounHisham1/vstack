@@ -76,7 +76,7 @@ scripts/                            # site build helpers
 
 - `v-skill-creator` — create a new `v-` skill in this repo, publish it, and install it. Run `/v-skill-creator`. Install: `npx skills add MamounHisham1/vstack --skill v-skill-creator -y`
 - `v-copy-me` — extract how you work from the session and create or update `v-` skills. Run `/v-copy-me`. Install: `npx skills add MamounHisham1/vstack --skill v-copy-me -y`
-- `v-build` — build features with parallel subagents: decomposes big features into slices, fans out batches, ships as reviewed PRs, merges + syncs. Run `/v-build`. Install: `npx skills add MamounHisham1/vstack --skill v-build -y`
+- `v-build` — autonomous feature factory: decomposes big features into slices, builds each on its own branch, opens CI-checked PRs for human review; no questions asked, never merges. Run `/v-build`. Install: `npx skills add MamounHisham1/vstack --skill v-build -y`
 - `v-fill-me` — catch up on uncommitted, untracked, unpushed, and recently pushed work across repo and worktrees. Run `/v-fill-me`. Install: `npx skills add MamounHisham1/vstack --skill v-fill-me -y`
 - `v-humanize` — rewrite long or technical AI output into plain human-readable language. Run `/v-humanize`. Install: `npx skills add MamounHisham1/vstack --skill v-humanize -y`
 - `v-device-debug` — debug an app on a device you can't touch: screenshot-driven rounds, remote builds, tunnel delivery. Run `/v-device-debug`. Install: `npx skills add MamounHisham1/vstack --skill v-device-debug -y`
