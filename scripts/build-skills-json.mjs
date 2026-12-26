@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Build docs/data/skills.json from skills/*/SKILL.md frontmatter, then render
-// the static skill table, install rows, and skill pickers. No dependencies.
+// the static skill table, install rows, skill pickers, and the install guide's
+// skill list. No dependencies.
 // Run: node scripts/build-skills-json.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -12,6 +13,7 @@ const SKILLS_DIR = path.join(ROOT, "skills");
 const OUT_FILE = path.join(ROOT, "docs", "data", "skills.json");
 const INDEX_FILE = path.join(ROOT, "docs", "index.html");
 const INSTALL_FILE = path.join(ROOT, "docs", "install.html");
+const INSTALL_MD_FILE = path.join(ROOT, "docs", "install.md");
 const REPO_URL = "https://github.com/MamounHisham1/vstack";
 
 // Human labels and short copy for the site. Fallback covers a new skill
@@ -107,6 +109,17 @@ function pad(n) {
 
 function metaFor(id) {
   return LABELS[id] || { name: prettyTitle(id), tag: "Skill", short: "" };
+}
+
+// The opening sentence of a description, for lists that need one line.
+function firstSentence(text) {
+  const m = String(text).match(/^.*?[.!?](?:\s|$)/);
+  return m ? m[0].trim() : String(text).trim();
+}
+
+function renderInstallMdSkill(entry) {
+  const short = metaFor(entry.id).short || firstSentence(entry.description);
+  return `- \`${entry.id}\` — ${short}`;
 }
 
 function renderSkillRow(entry, index) {
@@ -216,11 +229,15 @@ replaceBlocks(INSTALL_FILE, [
   ["<!-- picker:start -->", "<!-- picker:end -->", options],
   ["<!-- install-skills:start -->", "<!-- install-skills:end -->", installRows],
 ]);
+replaceBlocks(INSTALL_MD_FILE, [
+  ["<!-- skills:start -->", "<!-- skills:end -->", entries.map(renderInstallMdSkill).join("\n")],
+]);
 
 console.log(
   `Wrote ${entries.length} skills to ${[
     path.relative(ROOT, OUT_FILE),
     path.relative(ROOT, INDEX_FILE),
     path.relative(ROOT, INSTALL_FILE),
+    path.relative(ROOT, INSTALL_MD_FILE),
   ].join(", ")}`
 );

@@ -58,7 +58,7 @@ Install everything:
 npx skills add MamounHisham1/vstack --skill '*' -y
 ```
 
-The `skills` CLI remembers your last selected agents and reuses them on the next install.
+Without `--agent`, the `skills` CLI installs into every agent it detects, or the one it is running inside. Pass `--agent <id>…` to choose. To bring agents that already have vstack up to date, use `v-update`.
 
 ## Layout
 

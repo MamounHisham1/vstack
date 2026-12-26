@@ -2,13 +2,20 @@
 
 You are an AI coding agent. The user gave you this file so you can install **vstack** for them.
 
-**vstack** is a collection of five agent skills:
+**vstack** is a collection of agent skills; every ID starts with `v-`. The current list:
 
-- `v-build` — build features end-to-end with parallel subagents
-- `v-copy-me` — capture a working session as a reusable skill
-- `v-fill-me` — catch up on uncommitted, unpushed, and recently merged work
-- `v-humanize` — rewrite technical output in plain language
-- `v-skill-creator` — scaffold, publish, and install a new `v-` skill
+<!-- skills:start -->
+- `v-build` — Build features end-to-end with parallel subagents. Decompose, fan out, review, merge, sync.
+- `v-copy-me` — Turn a working session into a reusable skill. Capture the workflow while it is still fresh.
+- `v-deep-research` — Deep research any question with a full pipeline - frame, plan, parallel gather from web or code, verify claims with confidence levels, synthesize a cited answer in chat.
+- `v-device-debug` — Debug an app running on a physical device you cannot touch — user sends screenshots, you root-cause, rebuild remotely, deliver over a tunnel, repeat until green.
+- `v-fill-me` — Catch up on uncommitted, unpushed, and recently merged work across branches and worktrees.
+- `v-human-app-tester` — Autonomously test any Android app via ADB USB as a real human — explore every screen, verify every element, log bugs, friction and boredom to tester_findings.md live.
+- `v-humanize` — Rewrite long or technical output in plain language without losing the facts.
+- `v-pr-review` — Judge a pull request against 15 merge-readiness criteria and get a READY or NOT READY verdict with evidence.
+- `v-skill-creator` — Scaffold, publish, and install a new v- skill with the repo's conventions.
+- `v-update` — Bring every agent that has vstack up to the full skill set. Adds new skills, refreshes changed ones.
+<!-- skills:end -->
 
 Repository: <https://github.com/MamounHisham1/vstack>
 
@@ -75,7 +82,7 @@ If no agents are detected, ask which agents they use and where those agents are 
 
 ### Claude Code
 
-If the user chose Claude Code, install the plugin. This adds all five skills and keeps them namespaced:
+If the user chose Claude Code, install the plugin. This adds every skill and keeps them namespaced:
 
 ```bash
 claude plugin marketplace add MamounHisham1/vstack
@@ -86,7 +93,7 @@ In Claude Code the skills are namespaced, for example `/vstack:v-build`.
 
 ### Other agents
 
-For every other confirmed agent, install all five skills with the skills CLI. Use the agent IDs the CLI reports. Examples of supported IDs include `opencode`, `codex`, `cursor`, `gemini-cli`, `windsurf`, `cline`, `roo`, `amp`, `aider`, `goose`, `crush`, `kilo`, and `qwen`.
+For every other confirmed agent, install every skill with the skills CLI. Use the agent IDs the CLI reports. Examples of supported IDs include `opencode`, `codex`, `cursor`, `gemini-cli`, `windsurf`, `cline`, `roo`, `amp`, `aider`, `goose`, `crush`, `kilo`, and `qwen`.
 
 ```bash
 npx skills add MamounHisham1/vstack --skill '*' --agent <agent-id> [<agent-id>...] --global -y
@@ -121,5 +128,6 @@ Tell the user:
 - which commands ran,
 - what is installed,
 - how to use the skills: `/vstack:v-build` in Claude Code, or the skill names in the other agents.
+- how to update later: say `update vstack` in any agent that has the `v-update` skill. It brings every agent that already has vstack up to the full set.
 
 If anything failed, include the exact error and the command that failed.

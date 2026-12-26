@@ -17,7 +17,7 @@ jobs:
       - name: Rebuild catalog and check for staleness
         run: |
           node scripts/build-skills-json.mjs
-          git diff --exit-code docs/data/skills.json docs/index.html docs/install.html
+          git diff --exit-code docs/data/skills.json docs/index.html docs/install.html docs/install.md
       - name: Syntax-check JS
         run: |
           node --check scripts/build-skills-json.mjs
