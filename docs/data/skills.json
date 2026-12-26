@@ -2,7 +2,7 @@
   {
     "id": "v-build",
     "title": "V Build",
-    "description": "Build features end-to-end with parallel subagents — decompose big features into subagent-sized slices or fan out batches of small ones, then split into PRs, severity-gated review, sequential merge + local sync.",
+    "description": "Autonomous feature factory — decompose big features into slices, build each on its own branch, open CI-checked PRs for human review. Never asks questions, never merges, no subagents unless asked.",
     "path": "skills/v-build/SKILL.md",
     "install_cmd": "npx skills add MamounHisham1/vstack --skill v-build -y",
     "trigger": "/v-build",
@@ -20,6 +20,26 @@
     "plugin": "vstack"
   },
   {
+    "id": "v-deep-research",
+    "title": "V Deep Research",
+    "description": "Deep research any question with a full pipeline - frame, plan, parallel gather from web or code, verify claims with confidence levels, synthesize a cited answer in chat. Use when the user asks for deep research or thorough investigation.",
+    "path": "skills/v-deep-research/SKILL.md",
+    "install_cmd": "npx skills add MamounHisham1/vstack --skill v-deep-research -y",
+    "trigger": "/v-deep-research",
+    "opencode_command": ".opencode/commands/v-deep-research.md",
+    "plugin": "vstack"
+  },
+  {
+    "id": "v-device-debug",
+    "title": "V Device Debug",
+    "description": "Debug an app running on a physical device you cannot touch — user sends screenshots, you root-cause, rebuild remotely, deliver over a tunnel, repeat until green.",
+    "path": "skills/v-device-debug/SKILL.md",
+    "install_cmd": "npx skills add MamounHisham1/vstack --skill v-device-debug -y",
+    "trigger": "/v-device-debug",
+    "opencode_command": ".opencode/commands/v-device-debug.md",
+    "plugin": "vstack"
+  },
+  {
     "id": "v-fill-me",
     "title": "V Fill Me",
     "description": "Catch up on uncommitted, untracked, unpushed, and recently pushed work across the repo and worktrees. Use when the user asks to fill me in or what happened while away.",
@@ -30,6 +50,16 @@
     "plugin": "vstack"
   },
   {
+    "id": "v-human-app-tester",
+    "title": "V Human App Tester",
+    "description": "Autonomously test any Android app via ADB USB as a real human — explore every screen, verify every element, log bugs, friction and boredom to tester_findings.md live.",
+    "path": "skills/v-human-app-tester/SKILL.md",
+    "install_cmd": "npx skills add MamounHisham1/vstack --skill v-human-app-tester -y",
+    "trigger": "/v-human-app-tester",
+    "opencode_command": ".opencode/commands/v-human-app-tester.md",
+    "plugin": "vstack"
+  },
+  {
     "id": "v-humanize",
     "title": "V Humanize",
     "description": "Rewrite long or technical AI output into plain human-readable language. Use when the user asks to humanize, simplify, or re-explain the last output.",
@@ -37,6 +67,16 @@
     "install_cmd": "npx skills add MamounHisham1/vstack --skill v-humanize -y",
     "trigger": "/v-humanize",
     "opencode_command": ".opencode/commands/v-humanize.md",
+    "plugin": "vstack"
+  },
+  {
+    "id": "v-pr-review",
+    "title": "V Pr Review",
+    "description": "Review a pull request against a 15-point merge-readiness checklist (conflicts, CI, bugs, security, scope, tests, review state) and return a READY or NOT READY verdict backed by evidence. Use when asked to review a PR, check whether a PR is ready to merge, or rank open PRs.",
+    "path": "skills/v-pr-review/SKILL.md",
+    "install_cmd": "npx skills add MamounHisham1/vstack --skill v-pr-review -y",
+    "trigger": "/v-pr-review",
+    "opencode_command": ".opencode/commands/v-pr-review.md",
     "plugin": "vstack"
   },
   {

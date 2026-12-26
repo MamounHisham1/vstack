@@ -21,7 +21,7 @@ Give this link to Claude Code, OpenCode, Codex, Cursor, or another coding agent:
 https://mamounhisham1.github.io/vstack/install.md
 ```
 
-The agent reads the prompt, detects which agents are installed, asks which ones should get the skills, and installs all five after you confirm.
+The agent reads the prompt, detects which agents are installed, asks which ones should get the skills, and installs them all after you confirm.
 
 ## Install as plugin (one install, all skills)
 
@@ -82,3 +82,4 @@ scripts/                            # site build helpers
 - `v-device-debug` — debug an app on a device you can't touch: screenshot-driven rounds, remote builds, tunnel delivery. Run `/v-device-debug`. Install: `npx skills add MamounHisham1/vstack --skill v-device-debug -y`
 - `v-human-app-tester` — autonomously test any Android app via ADB USB as a real human — explore every screen, verify every element, log bugs, friction and boredom to tester_findings.md live. Run `/v-human-app-tester`. Install: `npx skills add MamounHisham1/vstack --skill v-human-app-tester -y`
 - `v-deep-research` — deep research any question: frames it, plans sub-questions, gathers from web or code in parallel, verifies claims with confidence levels, synthesizes a cited answer in chat. Run `/v-deep-research`. Install: `npx skills add MamounHisham1/vstack --skill v-deep-research -y`
+- `v-pr-review` — review a pull request against a 15-point merge-readiness checklist (conflicts, CI, bugs, security, scope, tests, review state) and get a READY or NOT READY verdict with evidence. Run `/v-pr-review`. Install: `npx skills add MamounHisham1/vstack --skill v-pr-review -y`

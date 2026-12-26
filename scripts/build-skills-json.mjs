@@ -42,6 +42,11 @@ const LABELS = {
     tag: "Create",
     short: "Scaffold, publish, and install a new v- skill with the repo's conventions.",
   },
+  "v-pr-review": {
+    name: "Review a PR",
+    tag: "Review",
+    short: "Judge a pull request against 15 merge-readiness criteria and get a READY or NOT READY verdict with evidence.",
+  },
 };
 
 function parseFrontmatter(text) {
