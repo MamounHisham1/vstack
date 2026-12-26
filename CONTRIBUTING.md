@@ -8,11 +8,11 @@ Public repo: `MamounHisham1/vstack`. Keep everything public-safe — no personal
 2. **Locations (both required):**
    - `skills/<id>/SKILL.md` — the skill body (frontmatter `name` + `description`, then markdown).
    - `.opencode/commands/<id>.md` — the slash-command entry (usually a short pointer to the skill).
-3. **Use `v-skill-creator`:** run `/v-skill-creator` and answer its questions. It scaffolds both files, strips personal data, and pushes to GitHub.
+3. **Use `v-skill-creator`:** run `/v-skill-creator` and answer its questions. It scaffolds both files, strips personal data, regenerates the site, pushes to GitHub, and installs through `v-update`.
 4. **Sanitization (mandatory before PR):**
    - No names, emails, machine paths, tokens, API keys, or internal URLs.
    - `v-skill-creator` runs this gate automatically; if adding manually, self-check the diff with `git diff` and remove anything identifying.
-5. **Regenerate the index:** `node scripts/build-skills-json.mjs` and include the updated output if the repo tracks it.
+5. **Regenerate the site:** `node scripts/build-skills-json.mjs` and commit what it writes (`docs/data/skills.json`, `docs/index.html`, `docs/install.html`, and the skill list in `docs/install.md`). CI rebuilds it and fails on any difference.
 6. **Preview the site:** `python3 -m http.server --directory docs` then open `http://localhost:8000`.
 
 ## PR flow

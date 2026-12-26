@@ -14,7 +14,7 @@ Create a new skill in this repo (`MamounHisham1/vstack`). Every skill you create
 3. Slash command MUST be `.opencode/commands/<id>.md` so `/<id>` works in OpenCode.
 4. NEVER include personal/sensitive data in any created file: no emails, tokens, API keys, passwords, private URLs, real names, home directory paths, machine-specific paths, or chat excerpts.
 5. NEVER guess requirements. You MUST clarify until you understand exactly what the user wants, then get explicit confirmation before writing files.
-6. After push, you MUST give the install command AND run it to install to the user's coding agents. The `skills` CLI saves the last selected agents and reuses them.
+6. After push, you MUST install the skill with the `v-update` sync (Phase 5). Never run `skills add` without `--agent`: it installs into every agent the CLI detects, not only the ones that already have vstack.
 
 ## Workflow
 
@@ -103,37 +103,53 @@ Remove or replace with placeholders (`<owner/repo>`, `~`, `$HOME`). Re-read the 
 
 The repo is public `MamounHisham1/vstack`. skills.sh discovers public repos with standard `skills/<name>/SKILL.md` layout, so a public push is the registration step.
 
+Regenerate the site before committing. CI rebuilds it and fails on any difference:
+
+```bash
+node scripts/build-skills-json.mjs
+```
+
+It rewrites `docs/data/skills.json`, `docs/index.html`, `docs/install.html`, and the skill list in `docs/install.md` from `skills/`. To give the skill a name, tag, and one-line blurb on the site, add it to `LABELS` at the top of that script.
+
+Work from a clean checkout. If the vstack checkout has uncommitted changes of its own, leave them alone: build in a fresh worktree (`git worktree add --detach <dir> origin/main`), push from there, then fast-forward the checkout with `git fetch origin && git merge --ff-only origin/main`.
+
 Run from the repo root:
 
 ```bash
 git status --short
-git add skills/<id> .opencode/commands/<id>.md README.md
+git add skills/<id> .opencode/commands/<id>.md README.md scripts/build-skills-json.mjs docs/
 git commit -m "feat(skills): add <id>"
 git push origin main
 gh repo view MamounHisham1/vstack --json visibility,url
 ```
 
-Verify push succeeded and visibility is `PUBLIC`. If push fails, fix and retry, do not continue to install.
+Verify push succeeded and visibility is `PUBLIC`. If push fails, fix and retry, do not continue to install. If CI fails after the push, fix forward with a new commit; never force-push `main`.
 
 Update `README.md` skills list if it exists to include the new skill.
 
-### Phase 5 — Install command + manual download
+### Phase 5 — Install
 
-Give the user the exact command:
+Install with the `v-update` sync, from the vstack checkout:
 
 ```bash
-npx skills add MamounHisham1/vstack --skill <id> -y
+bash skills/v-update/scripts/sync.sh
 ```
 
-Then run it yourself from any worktree. This downloads the skill to the user's coding agents. The CLI saves the last selected agents and reuses them, so omit `-a` unless the user asks for specific agents.
+It pulls every skill from GitHub into `~/.agents/skills/` and links the new one into each agent that already has a vstack skill. It never adds vstack to an agent that does not have it.
+
+On a machine with no vstack yet, give the user the command for the agents they named instead, and run it:
+
+```bash
+npx skills add MamounHisham1/vstack --skill <id> --agent <agent-id> -y
+```
 
 Verify:
 
 ```bash
-npx skills list --json 2>&1 | head -n 50
+bash skills/v-update/scripts/sync.sh --verify
 ```
 
-Optionally check the OpenCode location (`.agents/skills/<id>/SKILL.md` in project, or `~/.config/opencode/skills/` for global installs depending on scope chosen).
+It prints `have/total` per agent directory and exits non-zero when one is short. The new skill must also be in the shared copy: `ls ~/.agents/skills/<id>`.
 
 Report to the user:
 
@@ -149,4 +165,4 @@ Report to the user:
 - Name does not start with `v-`: rename, do not proceed.
 - Sanitization finds sensitive data: strip and re-verify.
 - Push fails: stop, report, fix.
-- Install fails: show full CLI output, retry with `npx skills add MamounHisham1/vstack --skill <id> -l` to list discoverable skills and diagnose layout.
+- Install fails: show the full output of `sync.sh`. If the CLI cannot see the skill upstream, `npx skills add MamounHisham1/vstack -l` lists what it does see.
