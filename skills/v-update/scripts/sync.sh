@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Sync vstack to every coding agent that already has it.
 #
-#   sync.sh            detect, install every skill into those agents, verify
-#   sync.sh --detect   list the agents that have vstack (read-only)
-#   sync.sh --verify   print per-agent coverage; exit 1 if any agent is short
+#   sync.sh            refresh, add the missing links, verify
+#   sync.sh --detect   list the directories that have vstack (read-only)
+#   sync.sh --verify   print per-directory coverage; exit 1 if any is short
 #
-# An agent has vstack when its skills directory resolves at least one v-* skill
-# with a SKILL.md. Agents without one are never touched.
+# A directory counts when it holds at least one v-* link into the shared copy.
+# Directories without one are never touched.
 set -euo pipefail
 
 SOURCE="MamounHisham1/vstack"
@@ -14,94 +14,24 @@ SHARED_REL=".agents/skills" # the one real copy; agent directories symlink into 
 SHARED="$HOME/$SHARED_REL"
 MODE="${1:---sync}"
 
-# Agents that read the shared directory directly: no links needed.
-UNIVERSAL="cline codex dexto fx kimi-code-cli loaf pi sarvam-code warp zed"
-
-# <skills CLI agent id>|<skills directory under $HOME>
-# Mirrors the agent table of the skills CLI (npx skills). Add a row when the
-# CLI learns an agent; it prints its valid ids whenever it rejects one.
-AGENTS="
-adal|.adal/skills
-aider-desk|.aider-desk/skills
-amp|.config/agents/skills
-antigravity|.gemini/antigravity/skills
-antigravity-cli|.gemini/antigravity-cli/skills
-astrbot|.astrbot/data/skills
-augment|.augment/skills
-autohand-code|.autohand/skills
-bob|.bob/skills
-claude-code|.claude/skills
-codearts-agent|.codeartsdoer/skills
-codebuddy|.codebuddy/skills
-codemaker|.codemaker/skills
-codestudio|.codestudio/skills
-command-code|.commandcode/skills
-continue|.continue/skills
-cortex|.snowflake/cortex/skills
-crush|.config/crush/skills
-cursor|.cursor/skills
-deepagents|.deepagents/agent/skills
-devin|.config/devin/skills
-droid|.factory/skills
-firebender|.firebender/skills
-forgecode|.forge/skills
-gemini-cli|.gemini/skills
-github-copilot|.copilot/skills
-goose|.config/goose/skills
-grok|.grok/skills
-hermes-agent|.hermes/skills
-iflow-cli|.iflow/skills
-inference-sh|.inferencesh/skills
-jazz|.jazz/skills
-junie|.junie/skills
-kilo|.kilo/skills
-kimchi|.config/kimchi/harness/skills
-kiro-cli|.kiro/skills
-kode|.kode/skills
-lingma|.lingma/skills
-mcpjam|.mcpjam/skills
-minimax-code|.minimax/skills
-mistral-vibe|.vibe/skills
-moxby|.moxby/skills
-mux|.mux/skills
-neovate|.neovate/skills
-ona|.ona/skills
-openclaw|.openclaw/skills
-opencode|.config/opencode/skills
-openhands|.openhands/skills
-pochi|.pochi/skills
-posit-assistant|.posit/assistant/skills
-qoder|.qoder/skills
-qoder-cn|.qoder-cn/skills
-qwen-code|.qwen/skills
-reasonix|.reasonix/skills
-rovodev|.rovodev/skills
-roo|.roo/skills
-tabnine-cli|.tabnine/agent/skills
-terramind|.terramind/skills
-tinycloud|.tinycloud/skills
-trae|.trae/skills
-trae-cn|.trae-cn/skills
-windsurf|.codeium/windsurf/skills
-zcode|.zcode/skills
-zencoder|.zencoder/skills
-zenflow|.zencoder/skills
-"
+# Agents whose global skills directory is the shared copy. The first one the
+# installed CLI accepts refreshes that copy; none of them gets a link.
+FETCH_AGENTS="codex cline pi warp zed"
 
 # Top-level dot directories that hold no agent configuration.
-SKIP_TOPS=" .cache .cargo .local .m2 .mozilla .npm .rustup .var "
+SKIP_TOPS=" .cache .cargo .local .m2 .mozilla .npm .rustup .var .trash "
+
+# Set by do_sync when there was nothing to do, so that no verification follows.
+NOTHING_TO_DO=0
 
 say() { printf '%s\n' "$*"; }
 
-is_universal() {
-  case " $UNIVERSAL " in
-    *" $1 "*) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-is_known() {
-  awk -F'|' -v r="$1" '$2 == r { found = 1 } END { exit !found }' <<<"$AGENTS"
+# Every v-* skill in the shared copy.
+shared_skills() {
+  local entry
+  for entry in "$SHARED"/v-*; do
+    if [ -e "$entry/SKILL.md" ]; then basename "$entry"; fi
+  done | sort
 }
 
 # Resolved v-* skills in a directory.
@@ -113,13 +43,6 @@ count_v() {
     done
   fi
   echo "$n"
-}
-
-shared_skills() {
-  local entry
-  for entry in "$SHARED"/v-*; do
-    if [ -e "$entry/SKILL.md" ]; then basename "$entry"; fi
-  done | sort
 }
 
 # Every `skills` directory inside the dot directories under $HOME, where
@@ -146,36 +69,39 @@ skill_dirs() {
   cat "$SKILL_DIRS_FILE"
 }
 
-# Known agents that have vstack, one per directory:
-# <id><TAB><skill count><TAB><directory relative to $HOME>
-detect_known() {
-  local id rel n
-  while IFS='|' read -r id rel; do
-    if [ -n "$id" ] && ! is_universal "$id"; then
-      n=$(count_v "$HOME/$rel")
-      if [ "$n" -gt 0 ]; then printf '%s\t%s\t%s\n' "$id" "$n" "$rel"; fi
+# <vstack links><TAB><real copies> in a directory. A link is an entry whose
+# physical path lies inside the shared copy.
+inspect_dir() {
+  local dir="$1" entry real links=0 copies=0
+  for entry in "$dir"/v-*; do
+    if [ -L "$entry" ]; then
+      if real=$(cd -P "$entry" 2>/dev/null && pwd -P) && [ "${real#"$SHARED"/}" != "$real" ]; then
+        links=$((links + 1))
+      fi
+    elif [ -e "$entry/SKILL.md" ]; then
+      copies=$((copies + 1))
     fi
-  done <<<"$AGENTS" | awk -F'\t' '!seen[$3]++'
+  done
+  printf '%s\t%s\n' "$links" "$copies"
 }
 
-# Directories that hold v-* skills but map to no CLI id:
-# <skill count><TAB><directory relative to $HOME>
-detect_unmapped() {
-  local dir rel n
+# Every directory that holds vstack, the shared copy excepted:
+# <links><TAB><real copies><TAB><directory relative to $HOME>
+scan() {
+  local dir rel
   while IFS= read -r dir; do
-    rel="${dir#"$HOME"/}"
-    if [ "$rel" != "$SHARED_REL" ] && ! is_known "$rel"; then
-      n=$(count_v "$dir")
-      if [ "$n" -gt 0 ]; then printf '%s\t%s\n' "$n" "$rel"; fi
+    if [ "$dir" != "$SHARED" ]; then
+      rel="${dir#"$HOME"/}"
+      printf '%s\t%s\n' "$(inspect_dir "$dir")" "$rel"
     fi
-  done < <(skill_dirs)
+  done < <(skill_dirs) | awk -F'\t' '$1 > 0 || $2 > 0'
 }
 
-# <label><TAB><skill count> for every directory that has vstack.
-snapshot() {
-  detect_known | awk -F'\t' '{ print $1 "\t" $2 }'
-  detect_unmapped | awk -F'\t' '{ print "~/" $2 "\t" $1 }'
-}
+# Directories this script manages: those with at least one vstack link.
+link_dirs() { scan | awk -F'\t' '$1 > 0'; }
+
+# Directories holding real copies instead of links: reported, never changed.
+copy_dirs() { scan | awk -F'\t' '$1 == 0 && $2 > 0 { print $2 "\t" $3 }'; }
 
 # Skills from the shared copy that a directory lacks, space separated.
 missing_in() {
@@ -186,11 +112,27 @@ missing_in() {
   echo "${out# }"
 }
 
-# The CLI cannot target these directories; create the missing links by hand,
-# in the same relative layout the CLI uses.
-link_unmapped() {
-  local n rel dir depth name target made
-  while IFS=$'\t' read -r n rel; do
+# Hand the CLI a single universal agent, so that all it does is rewrite the
+# shared copy. It answers "Invalid agents" when a release dropped an id.
+refresh_shared() {
+  local agent out
+  for agent in $FETCH_AGENTS; do
+    say "Running: npx skills add $SOURCE -g -y -s '*' -a $agent"
+    if out=$(npx -y skills add "$SOURCE" -g -y -s '*' -a "$agent" 2>&1); then
+      say "$out"
+      return 0
+    fi
+    if ! grep -q 'Invalid agents' <<<"$out"; then break; fi
+  done
+  say "$out"
+  say "skills CLI failed; its output is above."
+  return 1
+}
+
+# Create the missing links, in the same relative layout the CLI uses.
+link_missing() {
+  local links copies rel dir depth name target made
+  while IFS=$'\t' read -r links copies rel; do
     dir="$HOME/$rel"
     depth=$(awk -F/ '{ print NF }' <<<"$rel")
     if [ "$depth" -lt 1 ]; then continue; fi
@@ -203,103 +145,97 @@ link_unmapped() {
         made=$((made + 1))
       fi
     done < <(shared_skills)
-    if [ "$made" -gt 0 ]; then say "  linked $made into ~/$rel (no skills CLI id)"; fi
-  done < <(detect_unmapped)
+    if [ "$made" -gt 0 ]; then printf '  %-30s +%s\n' "~/$rel" "$made"; fi
+  done < <(link_dirs)
 }
 
 report_delta() {
-  local before="$1" after="$2" label n a added=0
-  while IFS=$'\t' read -r label n; do
-    a=$(awk -F'\t' -v k="$label" '$1 == k { print $2 }' <<<"$after")
-    if [ -n "$a" ] && [ "$a" != "$n" ]; then
-      printf '  %-26s %s → %s\n' "$label" "$n" "$a"
-      added=$((added + a - n))
+  local before="$1" after="$2" n c rel a added=0
+  while IFS=$'\t' read -r n c rel; do
+    if [ -n "$rel" ]; then
+      a=$(awk -F'\t' -v k="$rel" '$3 == k { print $1 }' <<<"$after")
+      if [ -n "$a" ] && [ "$a" != "$n" ]; then
+        printf '  %-30s %s → %s\n' "~/$rel" "$n" "$a"
+        added=$((added + a - n))
+      fi
     fi
   done <<<"$before"
   say "  $added link(s) added."
 }
 
-print_detect() {
-  local id n rel shared known unmapped
-  shared=$(count_v "$SHARED")
-  known=$(detect_known)
-  unmapped=$(detect_unmapped)
-  if [ "$shared" -gt 0 ]; then
-    say "~/$SHARED_REL: $shared skill(s), read directly by: $(echo "$UNIVERSAL" | tr ' ' ',')"
-  fi
-  while IFS=$'\t' read -r id n rel; do
-    printf '%-26s %3s  ~/%s\n' "$id" "$n" "$rel"
-  done <<<"$known"
-  while IFS=$'\t' read -r n rel; do
-    printf '%-26s %3s  ~/%s\n' "(no skills CLI id)" "$n" "$rel"
-  done <<<"$unmapped"
-  if [ "$shared" -eq 0 ] && [ -z "$known" ] && [ -z "$unmapped" ]; then
-    say "No agent on this machine has a vstack skill."
+print_copies() {
+  local copies c rel
+  copies=$(copy_dirs)
+  if [ -n "$copies" ]; then
+    say "Not managed, real copies instead of links:"
+    while IFS=$'\t' read -r c rel; do
+      if [ -n "$rel" ]; then printf '  %s skill(s)  ~/%s\n' "$c" "$rel"; fi
+    done <<<"$copies"
   fi
 }
 
+print_detect() {
+  local n c rel known
+  known=$(link_dirs)
+  if [ -z "$known" ] && [ -z "$(copy_dirs)" ] && [ "$(count_v "$SHARED")" -eq 0 ]; then
+    say "No agent on this machine has a vstack skill."
+    return 0
+  fi
+  say "~/$SHARED_REL: $(count_v "$SHARED") skill(s), read directly by agents that use the shared directory"
+  while IFS=$'\t' read -r n c rel; do
+    if [ -n "$rel" ]; then printf '%-32s %3s\n' "~/$rel" "$n"; fi
+  done <<<"$known"
+  print_copies
+}
+
 do_verify() {
-  local total id n rel short short_count=0
+  local total n c rel short short_count=0
   total=$(shared_skills | wc -l | tr -d ' ')
   if [ "$total" -eq 0 ]; then
     say "No vstack skills in ~/$SHARED_REL."
     return 1
   fi
   say "vstack: $total skill(s) in ~/$SHARED_REL"
-  while IFS=$'\t' read -r id n rel; do
+  while IFS=$'\t' read -r n c rel; do
     short=$(missing_in "$HOME/$rel")
     if [ -n "$short" ]; then
-      printf '✗ %-24s %2s/%s  missing: %s\n' "$id" "$n" "$total" "$short"
+      printf '✗ %-30s %2s/%s  missing: %s\n' "~/$rel" "$n" "$total" "$short"
       short_count=$((short_count + 1))
     else
-      printf '✓ %-24s %2s/%s\n' "$id" "$n" "$total"
+      printf '✓ %-30s %2s/%s\n' "~/$rel" "$n" "$total"
     fi
-  done < <(detect_known)
-  while IFS=$'\t' read -r n rel; do
-    short=$(missing_in "$HOME/$rel")
-    if [ -n "$short" ]; then
-      printf '✗ %-24s %2s/%s  missing: %s\n' "~/$rel" "$n" "$total" "$short"
-      short_count=$((short_count + 1))
-    else
-      printf '✓ %-24s %2s/%s\n' "~/$rel" "$n" "$total"
-    fi
-  done < <(detect_unmapped)
+  done < <(link_dirs)
+  print_copies
   if [ "$short_count" -gt 0 ]; then
-    say "$short_count agent(s) are short of the full set."
+    say "Short of the full set: $short_count directories."
     return 1
   fi
-  say "Every agent that has vstack has all $total skills."
+  say "Every directory that has vstack has all $total skills."
 }
 
 do_sync() {
-  local before after targets
-  before=$(snapshot)
+  local before after
+  before=$(link_dirs)
   if [ -z "$before" ] && [ "$(count_v "$SHARED")" -eq 0 ]; then
     say "No agent on this machine has a vstack skill. Nothing to update."
+    NOTHING_TO_DO=1
     return 0
   fi
-  targets=$(cut -f1 <<<"$before" | { grep -v '^~/' || true; } | sort -u | tr '\n' ' ')
-  # Only the shared copy exists: a universal agent is the CLI's way to reach it.
-  if [ -z "${targets// /}" ]; then targets="$UNIVERSAL "; fi
-
   if command -v npx >/dev/null 2>&1; then
-    say "Running: npx skills add $SOURCE -g -y -s '*' -a <$(wc -w <<<"$targets") agents>"
-    # shellcheck disable=SC2086  # targets is a list of agent ids
-    if ! npx -y skills add "$SOURCE" -g -y -s '*' -a $targets; then
-      say "skills CLI failed; its output is above."
-    fi
+    refresh_shared
   else
     say "npx not found. Install Node.js, then re-run."
+    return 1
   fi
-  link_unmapped
+  link_missing
 
-  after=$(snapshot)
+  after=$(link_dirs)
   say "Changed:"
   report_delta "$before" "$after"
 }
 
 usage() {
-  sed -n '/^# Sync/,/^# with a SKILL.md/p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '/^# Sync/,/^# Directories without/p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 case "$MODE" in
@@ -307,7 +243,7 @@ case "$MODE" in
 --verify) do_verify ;;
 --sync)
   do_sync
-  do_verify
+  if [ "$NOTHING_TO_DO" -eq 0 ]; then do_verify; fi
   ;;
 -h | --help)
   usage
