@@ -47,6 +47,11 @@ const LABELS = {
     tag: "Review",
     short: "Judge a pull request against 15 merge-readiness criteria and get a READY or NOT READY verdict with evidence.",
   },
+  "v-update": {
+    name: "Sync every agent",
+    tag: "Sync",
+    short: "Bring every agent that has vstack up to the full skill set. Adds new skills, refreshes changed ones.",
+  },
 };
 
 function parseFrontmatter(text) {

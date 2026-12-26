@@ -88,5 +88,15 @@
     "trigger": "/v-skill-creator",
     "opencode_command": ".opencode/commands/v-skill-creator.md",
     "plugin": "vstack"
+  },
+  {
+    "id": "v-update",
+    "title": "V Update",
+    "description": "Sync every vstack skill to every coding agent that already has any v- skill — adds new skills, refreshes changed ones, and prints per-agent coverage. Use when the user says update vstack, sync vstack, refresh vstack, or wants the new v- skills on their agents.",
+    "path": "skills/v-update/SKILL.md",
+    "install_cmd": "npx skills add MamounHisham1/vstack --skill v-update -y",
+    "trigger": "/v-update",
+    "opencode_command": ".opencode/commands/v-update.md",
+    "plugin": "vstack"
   }
 ]
